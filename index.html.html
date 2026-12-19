@@ -737,46 +737,21 @@ function loop(ts){if(!stream||cv.readyState<2)return;if(demoActive){demoActive=f
 let demoRaf=0;function demoFrame(ts){if(!demoActive)return;const w=cam.clientWidth,h=cam.clientHeight;ctx.clearRect(0,0,arCanvas.width,arCanvas.height);drawEffect(w,h,ts);demoRaf=requestAnimationFrame(demoFrame)}let demoActive=false;function startDemo(mode,label){demoActive=true;effectMode=mode;lastGesture='demo-'+mode;effectStart=performance.now();$('gestureText').textContent='Gerakan demo aktif';$('demoMsg').textContent='';if(!stream){resizeAR();cdemo.style.display='block'}cancelAnimationFrame(demoRaf);demoRaf=requestAnimationFrame(demoFrame)}document.querySelectorAll('[data-demo]').forEach(b=>b.onclick=()=>startDemo(b.dataset.demo,b.textContent.trim()));$('demoStop').onclick=()=>{demoActive=false;cancelAnimationFrame(demoRaf);effectMode='none';lastGesture='';ctx.clearRect(0,0,arCanvas.width,arCanvas.height);$('gestureText').textContent=stream?'Menunggu gerakan tangan…':'Belum aktif';$('demoMsg').textContent='Demo dihentikan.'};
 $('camOn').onclick=async()=>{if(stream){cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());stream=null;vision?.face.close();vision?.hand.close();vision=null;faceResult=handResult=null;cv.srcObject=null;cv.style.display='none';cdemo.style.display='block';ctx.clearRect(0,0,arCanvas.width,arCanvas.height);$('camOn').textContent='📷 Nyalakan kamera';$('camMsg').textContent='Kamera dimatikan.';$('gestureText').textContent='Belum aktif';return}try{if(!navigator.mediaDevices?.getUserMedia)throw new Error('Browser tidak mendukung kamera atau halaman bukan HTTPS.');$('camMsg').textContent='Meminta izin kamera…';stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});cv.srcObject=stream;await cv.play();cv.style.display='block';cdemo.style.display='none';resizeAR();$('camOn').textContent='⏹️ Matikan kamera';$('camMsg').textContent='Memuat model deteksi wajah dan tangan…';await loadVision();$('camMsg').textContent='Kamera aktif! Filter mengikuti wajah secara otomatis.';raf=requestAnimationFrame(loop)}catch(e){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}cv.style.display='none';cdemo.style.display='block';$('camOn').textContent='📷 Nyalakan kamera';$('camMsg').textContent='Belum berhasil: '+(e.message||'izin kamera ditolak')+'. Pastikan situs memakai HTTPS, izin kamera diizinkan, dan internet aktif.'}};
 $('stkClear').onclick=()=>{faceMode='none';document.querySelectorAll('#faceFilters .pill').forEach(b=>b.classList.toggle('on',b.dataset.face==='none'));drawOverlay();setF('normal');$('gestureText').textContent='Menunggu gerakan…'};
-$('shot').onclick=async()=>{
-  try{
-    if(!stream)throw new Error('Nyalakan kamera terlebih dahulu.');
-    if(cv.readyState<2||!cv.videoWidth)throw new Error('Kamera belum siap. Tunggu sebentar lalu coba lagi.');
-    if(!demoActive)drawOverlay();
-
-    const c=document.createElement('canvas');
-    c.width=cv.videoWidth;
-    c.height=cv.videoHeight;
-    const x=c.getContext('2d');
-
-    // Foto video dengan arah cermin dan filter warna yang sedang dipilih.
-    x.save();
-    x.translate(c.width,0);
-    x.scale(-1,1);
-    x.filter=cfilt;
-    x.drawImage(cv,0,0,c.width,c.height);
-    x.restore();
-
-    // Gabungkan seluruh lapisan AR: filter wajah dan efek gerakan tangan/demo.
-    x.save();
-    x.filter='none';
-    x.drawImage(arCanvas,0,0,arCanvas.width,arCanvas.height,0,0,c.width,c.height);
-    x.restore();
-
-    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
-    if(!blob)throw new Error('Foto gagal dibuat. Coba lagi.');
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url;
-    a.download='foto-AR-'+new Date().toISOString().replace(/[:.]/g,'-')+'.png';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-    $('camMsg').textContent='✨ Foto berhasil dibuat dengan filter dan efek AR. Periksa folder Download/Galeri di perangkatmu.';
-  }catch(e){
-    $('camMsg').textContent=e.message||'Terjadi kesalahan saat mengambil foto.';
-  }
-};
+$('shot').onclick=()=>{try{if(!stream)throw new Error('Nyalakan kamera terlebih dahulu.');if(!cv.videoWidth||!cv.videoHeight)throw new Error('Kamera belum siap, coba beberapa detik lagi.');
+  // Perbarui overlay tepat sebelum foto diambil agar filter wajah dan efek gesture ikut tersimpan.
+  drawOverlay();
+  const w=cam.clientWidth,h=cam.clientHeight,d=Math.min(devicePixelRatio||1,2);
+  const c=document.createElement('canvas');c.width=Math.round(w*d);c.height=Math.round(h*d);
+  const x=c.getContext('2d');
+  // Samakan pemotongan video dengan object-fit:cover pada pratinjau kamera.
+  const scale=Math.max(c.width/cv.videoWidth,c.height/cv.videoHeight);
+  const sw=c.width/scale,sh=c.height/scale,sx=(cv.videoWidth-sw)/2,sy=(cv.videoHeight-sh)/2;
+  x.save();x.translate(c.width,0);x.scale(-1,1);x.filter=cfilt;
+  x.drawImage(cv,sx,sy,sw,sh,0,0,c.width,c.height);x.restore();
+  // arCanvas berisi filter wajah dan efek gerakan tangan; gabungkan sebagai lapisan di atas video.
+  x.drawImage(arCanvas,0,0,arCanvas.width,arCanvas.height,0,0,c.width,c.height);
+  const a=document.createElement('a');a.download='filter-ar.png';a.href=c.toDataURL('image/png');a.click();
+}catch(e){$('camMsg').textContent=e.message||'Foto belum berhasil disimpan.'}};
 // Efek mengetik pada kalimat pembuka.
 (()=>{const el=$('typedSubtitle'),full='Mengenal inovasi teknologi digital dari IoT, SaaS, Blockchain, VR, hingga AR.';let i=0,del=false;function tick(){el.textContent=full.slice(0,i);if(!del&&i<full.length){i++;setTimeout(tick,48)}else if(!del){del=true;setTimeout(tick,2200)}else if(i>0){i--;setTimeout(tick,22)}else{del=false;setTimeout(tick,500)}}tick()})();
 
