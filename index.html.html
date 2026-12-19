@@ -507,6 +507,11 @@ draw();
 #tpBtn{position:fixed;left:14px;bottom:14px;z-index:90;border:0;border-radius:24px;padding:10px 16px;font:600 14px/1 sans-serif;color:#fff;background:linear-gradient(90deg,#1f6feb,#7c3aed);box-shadow:0 4px 16px rgba(0,0,0,.35);cursor:pointer}
 #tpPanel{position:fixed;left:14px;bottom:60px;z-index:90;width:min(320px,calc(100vw - 28px));max-height:70vh;overflow:auto;display:none;padding:16px;border-radius:16px;background:#0d2350;color:#e6efff;border:1px solid rgba(120,190,255,.35);box-shadow:0 10px 30px rgba(0,0,0,.45);font:14px/1.6 sans-serif}
 #tpPanel.open{display:block}
+/* Sembunyikan tombol progres sementara menu HP terbuka agar tidak menutupi Mode */
+@media(max-width:640px){
+  body.menu-open #tpBtn,
+  body.menu-open #tpPanel{display:none !important}
+}
 #tpPanel .tpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.15);overflow:hidden;margin:8px 0}
 #tpPanel .tpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3fc8ff,#b794f6);transition:width .4s}
 #tpPanel ul{list-style:none;padding:0;margin:8px 0}#tpPanel li{margin:2px 0}
@@ -782,6 +787,7 @@ const mainNav=document.getElementById('mainNav');
 const menuToggle=document.getElementById('menuToggle');
 menuToggle.addEventListener('click',()=>{
   const isOpen=mainNav.classList.toggle('open');
+  document.body.classList.toggle('menu-open',isOpen);
   menuToggle.setAttribute('aria-expanded',String(isOpen));
   menuToggle.setAttribute('aria-label',isOpen?'Tutup menu navigasi':'Buka menu navigasi');
   menuToggle.innerHTML=isOpen?'✕ <span>Tutup</span>':'☰ <span>Menu</span>';
@@ -804,7 +810,7 @@ function go(id,push){
   if(push!==false){try{history.replaceState(null,'','#'+id)}catch(e){}}
   return true;
 }
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(!id)return;if(go(id))e.preventDefault();if(mainNav.classList.contains('open')){mainNav.classList.remove('open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Buka menu navigasi');menuToggle.innerHTML='☰ <span>Menu</span>'}});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(!id)return;if(go(id))e.preventDefault();if(mainNav.classList.contains('open')){mainNav.classList.remove('open');document.body.classList.remove('menu-open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Buka menu navigasi');menuToggle.innerHTML='☰ <span>Menu</span>'}});
 addEventListener('hashchange',()=>go(location.hash.slice(1),false));
 if(location.hash)go(location.hash.slice(1),false);
 </script>
