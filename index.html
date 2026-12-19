@@ -669,9 +669,16 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 <footer>© 2026 Rahmah Aulia Ramadhani &bull; Program Studi Sistem Informasi, Fakultas Sains dan Teknologi, UIN Sumatera Utara
 <br><small>👀 Total kunjungan: <b id="gcTotal">…</b></small>
 <script>
-(function(){var r=new XMLHttpRequest();
-r.addEventListener('load',function(){try{document.getElementById('gcTotal').textContent=JSON.parse(this.responseText).count}catch(e){}});
-r.open('GET','https://rahmahsworld.goatcounter.com/counter/TOTAL.json');r.send()})();
+(function(){
+  var el=document.getElementById('gcTotal'),tries=0;
+  function load(path){var r=new XMLHttpRequest();
+    r.addEventListener('load',function(){try{el.textContent=JSON.parse(this.responseText).count}catch(e){el.textContent='–'}});
+    r.addEventListener('error',function(){el.textContent='–'});
+    r.open('GET','https://rahmahsworld.goatcounter.com/counter/'+encodeURIComponent(path)+'.json');r.send()}
+  var t=setInterval(function(){tries++;var g=window.goatcounter;
+    if(g&&g.get_data){clearInterval(t);var p='/explore-technology';try{p=g.get_data().p||p}catch(e){}load(p)}
+    else if(tries>30){clearInterval(t);load('/explore-technology')}},150);
+})();
 </script>
 </footer>
 <div id="lb"><img alt=""></div>
