@@ -109,6 +109,18 @@ body.dark .pill{background:#1d2b44;color:#e5e7eb;border-color:#2c3c5a}body.dark 
 body.dark .flow span{background:#1d2b44;color:#cfe0ff}body.dark .flow span.on{background:#f59e0b;color:#1f2937}
 body.dark .acts div{background:#1d2b44;color:#9aa8bd}body.dark .acts div.on{background:#12301f;color:#bbf7d0}body.dark .bar{background:#2c3c5a}
 @media(max-width:640px){.two{grid-template-columns:1fr}section.topic{padding:22px 18px}}
+/* Navigasi responsif: horizontal di desktop, hamburger di HP */
+.menu-toggle{display:none;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;border-radius:10px;padding:9px 13px;font:600 15px 'Poppins',sans-serif;cursor:pointer}
+.nav-links{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+@media(max-width:640px){
+  nav#mainNav{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:9px 14px}
+  nav#mainNav .menu-toggle{display:flex;align-items:center;gap:9px;align-self:flex-end}
+  nav#mainNav .nav-links{display:none;flex-direction:column;align-items:stretch;gap:3px;width:100%;padding:4px 0 7px}
+  nav#mainNav.open .nav-links{display:flex}
+  nav#mainNav .nav-links a{display:block;width:100%;padding:10px 13px;border-radius:9px;font-size:15px;text-align:left}
+  nav#mainNav .nav-links a:hover{background:rgba(255,255,255,.15)}
+}
+
 body.dark{--bg:#06112b;--tx:#dbe7ff;--w:rgba(14,34,74,.78);--mu:#8fa6cf;--b:#0e3a8a;--b2:#3fb2ff;background:radial-gradient(ellipse at 50% -10%,#10316b 0,#06112b 60%) fixed}
 body.dark .topic,body.dark .card{border:1px solid rgba(80,160,255,.2);box-shadow:0 8px 30px rgba(0,0,0,.35)}
 body.dark nav{background:rgba(6,17,43,.92);backdrop-filter:blur(8px);border-bottom:1px solid rgba(80,160,255,.2)}
@@ -145,9 +157,12 @@ p.dsub{color:var(--mu);margin:-8px 0 20px;font-size:1.05rem}
 </head>
 <body class="dark">
 <div id="bar"></div>
-<nav>
+<nav id="mainNav">
+  <button type="button" id="menuToggle" class="menu-toggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mainNavLinks">☰ <span>Menu</span></button>
+  <div id="mainNavLinks" class="nav-links">
   <a href="#beranda">Beranda</a><a href="#daftar-isi">Daftar Isi</a><a href="#iot">IoT</a><a href="#saas">SaaS</a><a href="#blockchain">Blockchain</a><a href="#vr">VR</a><a href="#ar">AR</a><a href="#perbandingan">AR vs VR</a><a href="#kesimpulan">Kesimpulan</a><a href="#glosarium">Glosarium</a><a href="#kuis">Challenge</a><a href="#referensi">Pustaka</a><a href="#saran">Kritik &amp; Saran</a><a href="#penulis">Identitas Penulis</a>
   <a href="#" id="dm" role="button">🌙 Mode</a>
+  </div>
 </nav>
 
 <header id="beranda">
@@ -763,6 +778,15 @@ $('shot').onclick=()=>{try{if(!stream)throw new Error('Nyalakan kamera terlebih 
 /* Tampilan per materi: hanya bagian yang dipilih yang terbuka */
 const TABS=[...document.querySelectorAll('section.tab')];
 const navA=[...document.querySelectorAll('nav a[href^="#"]')];
+const mainNav=document.getElementById('mainNav');
+const menuToggle=document.getElementById('menuToggle');
+menuToggle.addEventListener('click',()=>{
+  const isOpen=mainNav.classList.toggle('open');
+  menuToggle.setAttribute('aria-expanded',String(isOpen));
+  menuToggle.setAttribute('aria-label',isOpen?'Tutup menu navigasi':'Buka menu navigasi');
+  menuToggle.innerHTML=isOpen?'✕ <span>Tutup</span>':'☰ <span>Menu</span>';
+});
+
 let vrInit=false;
 let lastTrk='';
 function trackTab(id){const p='/materi/'+(id||'beranda');if(p===lastTrk)return;lastTrk=p;try{const g=window.goatcounter;if(g&&g.count)g.count({path:p,title:'Materi: '+(id||'beranda'),event:true})}catch(e){}}
@@ -780,7 +804,7 @@ function go(id,push){
   if(push!==false){try{history.replaceState(null,'','#'+id)}catch(e){}}
   return true;
 }
-document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(!id)return;if(go(id))e.preventDefault()});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a)return;const id=a.getAttribute('href').slice(1);if(!id)return;if(go(id))e.preventDefault();if(mainNav.classList.contains('open')){mainNav.classList.remove('open');menuToggle.setAttribute('aria-expanded','false');menuToggle.setAttribute('aria-label','Buka menu navigasi');menuToggle.innerHTML='☰ <span>Menu</span>'}});
 addEventListener('hashchange',()=>go(location.hash.slice(1),false));
 if(location.hash)go(location.hash.slice(1),false);
 </script>
